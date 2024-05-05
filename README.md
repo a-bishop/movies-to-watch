@@ -13,4 +13,4 @@ Technologies Used:
 - Open Movie Database API
 - Jest / react-testing-library
 
-[Demo](https://movie-recommendations.netlify.com)
+[Demo](https://movie-recommendations.netlify.app)
