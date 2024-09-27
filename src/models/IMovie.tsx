@@ -1,3 +1,5 @@
+import { type Timestamp } from "firebase/firestore"; // Import the necessary Firebase module
+
 export interface IMovie {
   title: string;
   id?: string;
@@ -9,6 +11,6 @@ export interface IMovie {
   plot?: string;
   ratings?: { Value: string; Source: string }[];
   creator?: string;
-  created: firebase.default.firestore.Timestamp | { seconds: number };
+  created: Timestamp | { seconds: number }; // Update the type to use the imported Firebase module
   poster?: string;
 }

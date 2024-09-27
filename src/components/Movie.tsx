@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import styled from 'styled-components';
-import checkmark from './assets/checkmark.png';
-import { toSearchString } from './helpers';
-import { IMovie } from './Types';
+import React, { useState } from "react";
+import styled from "styled-components";
+import checkmark from "./assets/checkmark.png";
+import { toSearchString } from "../helpers";
+import { IMovie } from "../models/IMovie";
 
 const Title = styled.h3`
   margin: 0;
@@ -115,46 +115,57 @@ const Movie = ({
   isSignedIn,
   isModal = false,
 }: Props) => {
-  const [plotStringOffset, setPlotStringOffset] = useState(FIRST_PLOT_STRING_OFFSET);
+  const [plotStringOffset, setPlotStringOffset] = useState(
+    FIRST_PLOT_STRING_OFFSET
+  );
 
   function createYoutubeSearchLink() {
     const releaseYear = year.substr(-4, 4);
     let detailSearchString = toSearchString(title);
-    if (director !== 'N/A') {
-      detailSearchString += `+${toSearchString(director ?? '')}`;
+    if (director !== "N/A") {
+      detailSearchString += `+${toSearchString(director ?? "")}`;
     } else {
-      detailSearchString += `+${toSearchString(actors ?? '')}`;
+      detailSearchString += `+${toSearchString(actors ?? "")}`;
     }
     let link = `https://www.youtube.com/results?search_query=${detailSearchString}+${releaseYear}+english+trailer`;
     return link;
   }
 
   const addToWatchlist = !isModal && onAddToWatchlistCallback && (
-    <AddToWatchlist data-testid="addButton" onClick={() => onAddToWatchlistCallback()}>
+    <AddToWatchlist
+      data-testid="addButton"
+      onClick={() => onAddToWatchlistCallback()}
+    >
       Add To Watchlist
     </AddToWatchlist>
   );
 
   const deleteButton =
     isModal && onRemoveFromWatchlistCallback ? (
-      <Delete data-testid="removeButton" onClick={() => onRemoveFromWatchlistCallback()}>
+      <Delete
+        data-testid="removeButton"
+        onClick={() => onRemoveFromWatchlistCallback()}
+      >
         Remove From Watchlist
       </Delete>
     ) : (
       isSignedIn &&
-      (currUser === 'Andrew' || currUser === creator) && (
-        <Delete data-testid="deleteButton" onClick={() => onDeleteMovieCallback()}>
+      (currUser === "Andrew" || currUser === creator) && (
+        <Delete
+          data-testid="deleteButton"
+          onClick={() => onDeleteMovieCallback()}
+        >
           Delete Movie
         </Delete>
       )
     );
 
-  const genreDisplay = genre !== 'N/A' ? <li>{genre}</li> : null;
-  const directorDisplay = director !== 'N/A' ? <li>{director}</li> : null;
-  const actorsDisplay = actors !== 'N/A' ? <li>{actors}</li> : null;
+  const genreDisplay = genre !== "N/A" ? <li>{genre}</li> : null;
+  const directorDisplay = director !== "N/A" ? <li>{director}</li> : null;
+  const actorsDisplay = actors !== "N/A" ? <li>{actors}</li> : null;
 
   const posterImg =
-    poster !== 'N/A' && year ? (
+    poster !== "N/A" && year ? (
       <YouTubeLink href={createYoutubeSearchLink()}>
         <PosterContainer>
           <Poster className="poster" alt={title} src={poster} width="180" />
@@ -167,11 +178,13 @@ const Movie = ({
   let ellipses = null;
   let truncatedPlot = null;
   if (plot) {
-    const isExpanded = plot.length !== FIRST_PLOT_STRING_OFFSET && plotStringOffset === plot.length;
-    truncatedPlot = plot.split(' ').splice(0, plotStringOffset).join(' ');
+    const isExpanded =
+      plot.length !== FIRST_PLOT_STRING_OFFSET &&
+      plotStringOffset === plot.length;
+    truncatedPlot = plot.split(" ").splice(0, plotStringOffset).join(" ");
     if (truncatedPlot.length < plot.length || isExpanded) {
       const newOffset = isExpanded ? FIRST_PLOT_STRING_OFFSET : plot.length;
-      const chars = isExpanded ? '^^^' : '...';
+      const chars = isExpanded ? "^^^" : "...";
       ellipses = (
         <Ellipses onClick={() => setPlotStringOffset(newOffset)}>
           <span>{chars}</span>
@@ -182,8 +195,8 @@ const Movie = ({
 
   return (
     <div className={className}>
-      <div style={{ flex: '1 1 55%' }}>
-        <div style={{ display: 'flex' }}>
+      <div style={{ flex: "1 1 55%" }}>
+        <div style={{ display: "flex" }}>
           {deleteButton}
           {addToWatchlist}
         </div>
@@ -200,16 +213,16 @@ const Movie = ({
         </section>
         <div
           style={{
-            fontStyle: 'italic',
-            fontSize: '0.9em',
-            width: '200px',
-            marginTop: '1em',
-            marginBottom: '1em',
+            fontStyle: "italic",
+            fontSize: "0.9em",
+            width: "200px",
+            marginTop: "1em",
+            marginBottom: "1em",
           }}
         >
           {ratings?.map((rating) => {
-            if (rating.Source === 'Internet Movie Database') {
-              rating.Source = 'IMDb';
+            if (rating.Source === "Internet Movie Database") {
+              rating.Source = "IMDb";
             }
             return (
               <div key={rating.Source}>
@@ -220,13 +233,13 @@ const Movie = ({
           <br />
           <div
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              fontStyle: 'normal',
-              fontSize: '0.9em',
+              display: "flex",
+              alignItems: "center",
+              fontStyle: "normal",
+              fontSize: "0.9em",
             }}
           >
-            <img alt="checkmark" src={checkmark} style={{ width: '20px' }} />
+            <img alt="checkmark" src={checkmark} style={{ width: "20px" }} />
             &nbsp;Recommended by {creator}
           </div>
         </div>
