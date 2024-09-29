@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import styled from "styled-components";
-import checkmark from "./assets/checkmark.png";
+import checkmark from "../assets/checkmark.png";
 import { toSearchString } from "../helpers";
 import { IMovie } from "../models/IMovie";
 
@@ -89,8 +89,8 @@ interface Props extends IMovie {
   key?: string;
   className?: string;
   currUser: string;
-  onDeleteMovieCallback: () => void;
-  onAddToWatchlistCallback?: () => void;
+  handleDeleteMovie: () => void;
+  handleAddToWatchList?: () => void;
   onRemoveFromWatchlistCallback?: () => void;
   isSignedIn: boolean;
   isModal?: boolean;
@@ -109,8 +109,8 @@ const Movie = ({
   currUser,
   poster,
   id,
-  onDeleteMovieCallback,
-  onAddToWatchlistCallback,
+  handleDeleteMovie,
+  handleAddToWatchList,
   onRemoveFromWatchlistCallback,
   isSignedIn,
   isModal = false,
@@ -131,11 +131,8 @@ const Movie = ({
     return link;
   }
 
-  const addToWatchlist = !isModal && onAddToWatchlistCallback && (
-    <AddToWatchlist
-      data-testid="addButton"
-      onClick={() => onAddToWatchlistCallback()}
-    >
+  const addToWatchlist = !isModal && (
+    <AddToWatchlist data-testid="addButton" onClick={handleAddToWatchList}>
       Add To Watchlist
     </AddToWatchlist>
   );
@@ -151,10 +148,7 @@ const Movie = ({
     ) : (
       isSignedIn &&
       (currUser === "Andrew" || currUser === creator) && (
-        <Delete
-          data-testid="deleteButton"
-          onClick={() => onDeleteMovieCallback()}
-        >
+        <Delete data-testid="deleteButton" onClick={() => handleDeleteMovie()}>
           Delete Movie
         </Delete>
       )

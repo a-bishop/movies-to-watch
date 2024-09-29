@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import styled from 'styled-components';
+import React, { useState } from "react";
+import styled from "styled-components";
 
 const Submit = styled.input`
   border: 1px solid black;
@@ -45,15 +45,12 @@ const Label = styled.label`
 `;
 
 interface Props {
-  handleAddMovieCallback: (title: string, year: string) => void;
-  notFound: boolean;
-  alreadyAdded: boolean;
+  handleAddMovie: (title: string, year: string) => void;
 }
 
-const AddMovie = ({ handleAddMovieCallback, notFound, alreadyAdded }: Props) => {
-  const [movie, setMovie] = useState('');
-  const [year, setYear] = useState('');
-  const [inputError, setInputError] = useState(false);
+const AddMovie = ({ handleAddMovie }: Props) => {
+  const [movie, setMovie] = useState("");
+  const [year, setYear] = useState("");
 
   function handleSetMovie(e: any) {
     setMovie(e.target.value);
@@ -65,23 +62,7 @@ const AddMovie = ({ handleAddMovieCallback, notFound, alreadyAdded }: Props) => 
 
   function handleSubmit(e: any) {
     e.preventDefault();
-    if (movie === '') {
-      setInputError(true);
-      setTimeout(() => setInputError(false), 1500);
-    } else {
-      handleAddMovieCallback(movie.toLowerCase(), year);
-    }
-  }
-
-  let error = null;
-  if (inputError) {
-    error = <Error>Movie name required</Error>;
-  } else if (notFound) {
-    error = <Error>Movie not found!</Error>;
-  } else if (alreadyAdded) {
-    error = <Error>Movie already added!</Error>;
-  } else {
-    error = null;
+    handleAddMovie(movie.toLowerCase(), year);
   }
 
   return (
@@ -89,17 +70,26 @@ const AddMovie = ({ handleAddMovieCallback, notFound, alreadyAdded }: Props) => 
       <Form onSubmit={handleSubmit}>
         <FlexChild>
           <Label htmlFor="addMovie">Add Movie:</Label>
-          <TextInput type="text" id="addMovie" onChange={handleSetMovie} value={movie} />
+          <TextInput
+            type="text"
+            id="addMovie"
+            onChange={handleSetMovie}
+            value={movie}
+          />
         </FlexChild>
         <FlexChild>
           <Label htmlFor="year">Year (optional):</Label>
-          <TextInput type="text" id="year" onChange={handleSetYear} value={year} />
+          <TextInput
+            type="text"
+            id="year"
+            onChange={handleSetYear}
+            value={year}
+          />
         </FlexChild>
         <FlexChild>
           <Submit type="submit" value="Submit" />
         </FlexChild>
       </Form>
-      <div>{error}</div>
     </>
   );
 };

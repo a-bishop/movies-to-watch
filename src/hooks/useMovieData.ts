@@ -1,75 +1,132 @@
 import { useEffect, useState } from "react";
-import {
-  collection,
-  doc,
-  Firestore,
-  getDoc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-} from "firebase/firestore";
+import { Firestore, Timestamp } from "firebase/firestore";
 import { IMovie } from "../models/IMovie";
-import { isDev } from "../utils/constants";
-import * as storage from "../storage";
-import { getAvgRating } from "../utils/getAvgRating";
+import { capitalize } from "../helpers";
+import { getMovieFromOmdb } from "../services/omdb";
+import {
+  addNewMovieToDB,
+  deleteMovieFromDB,
+  getAllMoviesFromDB,
+} from "../accessors/movie";
+import { Toast } from "../models/Toast";
 
-export const useMovieData = (db: Firestore) => {
-  const [movieData, setMovieData] = useState<IMovie[]>([]);
+export const useMovieData = (
+  db: Firestore,
+  sortSelected: string,
+  setToast: (toast: Toast) => void
+) => {
+  const [movies, setMovies] = useState<IMovie[] | null>(null);
 
-  useEffect(() => {
-    async function checkFreshnessAndFetchMovies() {
-      const oldestPossibleTime = new Date(0).getTime();
-      const latestPossibleTime = new Date().getTime();
+  const movieTitles = movies?.map((m) => m.title) ?? [];
 
-      let storageLastUpdated = JSON.parse(
-        storage.local.getItem("moviesLastUpdatedAt") ??
-          JSON.stringify(oldestPossibleTime)
-      );
-      let fbMoviesLastUpdated = latestPossibleTime;
-
-      const lastUpdatedDoc = await getDoc(doc(db, "meta", "lastUpdated"));
-
-      fbMoviesLastUpdated = lastUpdatedDoc.data()?.movies ?? latestPossibleTime;
-
-      if (storageLastUpdated >= fbMoviesLastUpdated) {
-        console.debug("movies are up to date");
-        const md = storage.local.getItem("movieData");
-        if (md) {
-          console.debug("setting data from local storage");
-          setMovieData([...JSON.parse(md)]);
-        }
-        return;
-      }
-
-      if (isDev) {
-        console.log("getting from remote");
-      }
-
-      const moviesSnap = await getDocs(
-        query(collection(db, "movies"), orderBy("created", "desc"), limit(1))
-      );
-
-      let data: IMovie[] = [];
-      moviesSnap.forEach((doc) => {
-        const docData = doc.data();
-        const id = doc.id;
-        const avgRating = getAvgRating(docData.ratings);
-        const allData = { ...docData, id, avgRating } as IMovie;
-        data.push(allData);
+  const addMovie = async (title: string, year: string, currUser: string) => {
+    if (movieTitles.includes(capitalize(title))) {
+      setToast({
+        message: `${title} is already added!`,
+        type: "warn",
       });
-
-      setMovieData(data);
-      storage.local.setItem(
-        "moviesLastUpdatedAt",
-        JSON.stringify(fbMoviesLastUpdated)
-      );
+      return;
     }
 
-    if (db) {
-      checkFreshnessAndFetchMovies().catch((e) => console.error(e));
+    try {
+      const movie = await getMovieFromOmdb(title, year);
+      if (!movie) {
+        setToast({
+          message: `${title} not found!`,
+          type: "warn",
+        });
+        return;
+      }
+      const newMovie = await addNewMovieToDB(db, {
+        ...movie,
+        created: Timestamp.now(),
+        creator: currUser,
+      });
+      setMovies([newMovie, ...(movies ?? [])]);
+      setToast({
+        message: `${title} added!`,
+        type: "alert",
+      });
+    } catch (e) {
+      setToast({
+        message: `Hmm, something went wrong...`,
+        type: "error",
+      });
+      console.error("Error adding movie", e);
+    }
+  };
+
+  const deleteMovie = async (movieId: string) => {
+    try {
+      await deleteMovieFromDB(db, movieId);
+      setMovies((movies ?? []).filter((movie) => movie.id !== movieId));
+      setToast({
+        message: `Movie removed!`,
+        type: "alert",
+      });
+    } catch (e) {
+      setToast({
+        message: `Hmm, something went wrong...`,
+        type: "error",
+      });
+      console.error("Error adding movie", e);
+    }
+  };
+
+  // Initial data fetch
+  useEffect(() => {
+    const getMovieDataAsync = async () => {
+      try {
+        setMovies(await getAllMoviesFromDB(db));
+      } catch (e) {
+        console.error("Error getting movies", e);
+      }
+    };
+
+    if (db && movies === null) {
+      getMovieDataAsync();
     }
   }, [db]);
 
-  return movieData;
+  // Sorting logic
+  useEffect(() => {
+    if (movies?.length) {
+      let moviesCopy = [...movies];
+      switch (sortSelected) {
+        case "dateAdded":
+          moviesCopy.sort((a, b) =>
+            a.created.seconds > b.created.seconds ? -1 : 1
+          );
+          setMovies(moviesCopy);
+          break;
+        case "releaseYear":
+          moviesCopy.sort((a, b) => (a.year > b.year ? -1 : 1));
+          setMovies(moviesCopy);
+          break;
+        case "title":
+          moviesCopy.sort((a, b) => (a.title > b.title ? 1 : -1));
+          setMovies(moviesCopy);
+          break;
+        case "avgRating":
+          moviesCopy.sort((a, b) =>
+            parseFloat(a?.avgRating ?? "0.0") >
+            parseFloat(b?.avgRating ?? "0.0")
+              ? -1
+              : 1
+          );
+          setMovies(moviesCopy);
+          break;
+        default:
+          break;
+      }
+    }
+  }, [sortSelected]);
+
+  useEffect(() => {
+    if (movies?.length) {
+      localStorage.setItem("movieData", JSON.stringify(movies));
+    }
+  }, [movies]);
+
+  return { movies, movieTitles, addMovie, deleteMovie };
 };
