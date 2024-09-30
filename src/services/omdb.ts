@@ -1,6 +1,6 @@
 import { Timestamp } from "firebase/firestore";
 import { OMDB_KEY } from "../config";
-import { toSearchString } from "../helpers";
+import { toSearchString } from "../utils/helpers";
 
 export const getMovieFromOmdb = async (title: string, year: string) => {
   const omdbUrl = `https://www.omdbapi.com/?t=${toSearchString(

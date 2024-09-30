@@ -9,7 +9,7 @@ import {
   doc,
   updateDoc,
 } from "firebase/firestore";
-import { GUEST } from "../utils/constants";
+import { GUEST_USER } from "../utils/constants";
 
 export const getUsersAndWatchListFromDB = async (
   db: Firestore,
@@ -20,11 +20,9 @@ export const getUsersAndWatchListFromDB = async (
   let users: string[] = [];
   let watchList: string[] = [];
 
-  if (currUser !== GUEST) {
-    const wl = localStorage.getItem("watchList");
-    if (wl) {
-      watchList = JSON.parse(wl);
-    }
+  const wl = localStorage.getItem("watchList");
+  if (wl) {
+    watchList = JSON.parse(wl);
   }
 
   const usersSnap = await getDocs(query(collection(db, "users")));
@@ -42,14 +40,21 @@ export const getUsersAndWatchListFromDB = async (
   return { users, watchList };
 };
 
-export const getUserIdFromDB = async (db: Firestore, currUser: string) => {
-  const snap = await getDocs(
+export const getUserByDisplayName = (db: Firestore, displayName: string) => {
+  return getDocs(
     query(
       collection(db, "users"),
-      where("displayName", "==", currUser),
+      where("displayName", "==", displayName),
       limit(1)
     )
   );
+};
+
+export const getOrCreateUserForDisplayName = async (
+  db: Firestore,
+  currUser: string
+) => {
+  const snap = await getUserByDisplayName(db, currUser);
 
   if (snap.empty) {
     const res = await addDoc(collection(db, "users"), {
@@ -75,5 +80,4 @@ export const updateWatchListInDB = async (
   }
 
   await updateDoc(userDoc, { watchList });
-  localStorage.setItem("watchList", JSON.stringify(watchList));
 };

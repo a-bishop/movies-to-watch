@@ -1,38 +1,32 @@
 import { useState, useEffect } from "react";
 import { Firestore } from "firebase/firestore";
 import { Auth } from "firebase/auth"; // Import the 'Auth' type
-import { GUEST } from "../utils/constants";
+import { GUEST_USER } from "../utils/constants";
 import {
-  getUserIdFromDB,
+  getOrCreateUserForDisplayName,
   getUsersAndWatchListFromDB,
   updateWatchListInDB,
 } from "../accessors/user";
 import { Toast } from "../models/Toast";
+import { useAuth } from "./useAuth";
 
 export const useUserData = (
   db: Firestore,
   auth: Auth,
   setToast: (toast: Toast) => void
 ) => {
-  const [currUser, setCurrUser] = useState<string>(GUEST);
-  const [firebaseUserId, setFirebaseUserId] = useState<string | null>(null);
   const [users, setUsers] = useState<string[] | null>(null);
   const [watchList, setWatchList] = useState<string[]>([]);
 
-  const isSignedIn =
-    auth.currentUser !== null && auth.currentUser.emailVerified;
-
-  auth.onAuthStateChanged(async () => {
-    if (auth.currentUser && auth.currentUser.emailVerified) {
-      const displayName = auth.currentUser.displayName ?? GUEST;
-      setCurrUser(displayName);
-      try {
-        setFirebaseUserId(await getUserIdFromDB(db, displayName));
-      } catch (e) {
-        console.error("Error getting user", e);
-      }
-    }
-  });
+  const {
+    currUser,
+    firebaseUserId,
+    isSignedIn,
+    handleSignUp,
+    handleSendPasswordReset,
+    handleSignIn,
+    handleSignOut,
+  } = useAuth(db, auth, setToast);
 
   // Get Users and WatchList on component mount
   useEffect(() => {
@@ -51,27 +45,18 @@ export const useUserData = (
     }
   }, [db, currUser]);
 
-  const addTitleToWatchList = async (title: string) => {
-    if (watchList.includes(title)) {
-      setToast({
-        message: `${title} is already in your watchlist!`,
-        type: "warn",
-      });
-      return;
-    }
-
-    if (!firebaseUserId) {
-      console.error("Firebase user id not found");
-      return;
-    }
-
+  const updateWatchList = async (
+    title: string,
+    newWatchList: string[],
+    action: "added to" | "removed from"
+  ) => {
     try {
-      updateWatchListInDB(db, firebaseUserId, watchList);
-      const newWatchList = [...watchList];
-      newWatchList.push(title);
+      if (firebaseUserId) {
+        updateWatchListInDB(db, firebaseUserId, newWatchList);
+      }
       setWatchList(newWatchList);
       setToast({
-        message: `${title} was added to your watchlist!`,
+        message: `${title} was ${action} your watchlist!`,
         type: "alert",
       });
     } catch (e) {
@@ -83,5 +68,42 @@ export const useUserData = (
     }
   };
 
-  return { users, isSignedIn, currUser, watchList, addTitleToWatchList };
+  const addTitleToWatchList = async (title: string) => {
+    if (watchList.includes(title)) {
+      setToast({
+        message: `${title} is already in your watchlist!`,
+        type: "warn",
+      });
+      return;
+    }
+
+    const newWatchList = [...watchList, title];
+    updateWatchList(title, newWatchList, "added to");
+  };
+
+  const removeTitleFromWatchList = async (title: string) => {
+    const newWatchList = watchList.filter((t) => t !== title);
+    updateWatchList(title, newWatchList, "removed from");
+  };
+
+  useEffect(() => {
+    localStorage.setItem("watchList", JSON.stringify(watchList));
+  }, [watchList]);
+
+  useEffect(() => {
+    localStorage.setItem("users", JSON.stringify(users));
+  }, [users]);
+
+  return {
+    users,
+    isSignedIn,
+    handleSignUp,
+    handleSendPasswordReset,
+    handleSignIn,
+    handleSignOut,
+    currUser,
+    watchList,
+    addTitleToWatchList,
+    removeTitleFromWatchList,
+  };
 };

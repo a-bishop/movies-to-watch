@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Firestore, Timestamp } from "firebase/firestore";
 import { IMovie } from "../models/IMovie";
-import { capitalize } from "../helpers";
+import { capitalize } from "../utils/helpers";
 import { getMovieFromOmdb } from "../services/omdb";
 import {
   addNewMovieToDB,
