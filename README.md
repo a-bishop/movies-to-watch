@@ -9,8 +9,9 @@ Technologies Used:
 - React
 - TypeScript
 - Styled Components
+- Vite
 - Firebase
-- Open Movie Database API
+- Open Movie Database (OMDB) API
 - Jest / react-testing-library
 
 [Demo](https://movie-recommendations.netlify.app)
