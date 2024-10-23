@@ -1,6 +1,9 @@
-*, *:before, *:after {
+*,
+*:before,
+*:after {
   box-sizing: inherit;
 }
+
 html {
   box-sizing: border-box;
 }
@@ -18,4 +21,42 @@ body {
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New",
     monospace;
+}
+
+html {
+  padding: 1rem;
+  font-size: 16px;
+}
+
+.App {
+  width: 75%;
+  margin: 0 auto 0 auto;
+  font-family: "Futura";
+}
+
+@media (max-width: 700px) {
+  .App {
+    width: 100%;
+    /* min-width: 350px; */
+  }
+}
+
+.title {
+  margin-left: 1rem;
+  margin-bottom: 5px;
+}
+
+.App-logo {
+  animation: App-logo-spin infinite 20s linear;
+  height: 40vmin;
+  pointer-events: none;
+}
+
+@keyframes App-logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
