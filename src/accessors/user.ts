@@ -1,83 +1,82 @@
 import {
-  getDocs,
-  query,
-  collection,
-  Firestore,
-  addDoc,
-  limit,
-  where,
-  doc,
-  updateDoc,
+	Firestore,
+	addDoc,
+	collection,
+	doc,
+	getDocs,
+	limit,
+	query,
+	updateDoc,
+	where,
 } from "firebase/firestore";
-import { GUEST_USER } from "../utils/constants";
 
 export const getUsersAndWatchListFromDB = async (
-  db: Firestore,
-  currUser: string
+	db: Firestore,
+	currUser: string
 ) => {
-  console.debug("getting users and current user watchlist");
+	console.debug("getting users and current user watchlist");
 
-  let users: string[] = [];
-  let watchList: string[] = [];
+	let users: string[] = [];
+	let watchList: string[] = [];
 
-  const wl = localStorage.getItem("watchList");
-  if (wl) {
-    watchList = JSON.parse(wl);
-  }
+	const wl = localStorage.getItem("watchList");
+	if (wl) {
+		watchList = JSON.parse(wl);
+	}
 
-  const usersSnap = await getDocs(query(collection(db, "users")));
+	const usersSnap = await getDocs(query(collection(db, "users")));
 
-  usersSnap.forEach((user) => {
-    const { displayName, watchList: watchListForUser, isActive } = user.data();
-    if (isActive && displayName) {
-      users.push(displayName);
-    }
-    if (currUser === displayName && watchListForUser?.length) {
-      watchList = watchListForUser;
-    }
-  });
+	usersSnap.forEach((user) => {
+		const { displayName, watchList: watchListForUser, isActive } = user.data();
+		if (isActive && displayName) {
+			users.push(displayName);
+		}
+		if (currUser === displayName && watchListForUser?.length) {
+			watchList = watchListForUser;
+		}
+	});
 
-  return { users, watchList };
+	return { users, watchList };
 };
 
 export const getUserByDisplayName = (db: Firestore, displayName: string) => {
-  return getDocs(
-    query(
-      collection(db, "users"),
-      where("displayName", "==", displayName),
-      limit(1)
-    )
-  );
+	return getDocs(
+		query(
+			collection(db, "users"),
+			where("displayName", "==", displayName),
+			limit(1)
+		)
+	);
 };
 
 export const getOrCreateUserForDisplayName = async (
-  db: Firestore,
-  currUser: string
+	db: Firestore,
+	currUser: string
 ) => {
-  const snap = await getUserByDisplayName(db, currUser);
+	const snap = await getUserByDisplayName(db, currUser);
 
-  if (snap.empty) {
-    const res = await addDoc(collection(db, "users"), {
-      displayName: currUser,
-      isActive: false,
-    });
-    return res.id;
-  }
+	if (snap.empty) {
+		const res = await addDoc(collection(db, "users"), {
+			displayName: currUser,
+			isActive: true,
+		});
+		return res.id;
+	}
 
-  return snap.docs[0].id;
+	return snap.docs[0].id;
 };
 
 export const updateWatchListInDB = async (
-  db: Firestore,
-  userId: string,
-  watchList: string[]
+	db: Firestore,
+	userId: string,
+	watchList: string[]
 ) => {
-  const userDoc = doc(db, "users", userId);
+	const userDoc = doc(db, "users", userId);
 
-  if (!userDoc) {
-    console.error(`User with id ${userId} not found`);
-    return;
-  }
+	if (!userDoc) {
+		console.error(`User with id ${userId} not found`);
+		return;
+	}
 
-  await updateDoc(userDoc, { watchList });
+	await updateDoc(userDoc, { watchList });
 };
